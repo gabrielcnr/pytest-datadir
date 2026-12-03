@@ -14,7 +14,8 @@ def _win32_longpath(path: str) -> str:
     """
     if sys.platform == "win32":
         # The path must be absolute and normalized before adding the "\\?\" prefix,
-        # because it disables all path parsing by the Windows APIs.
+        # because it disables all path parsing by the Windows APIs; abspath also
+        # normalizes the path.
         # (See https://docs.microsoft.com/pt-br/windows/desktop/FileIO/naming-a-file)
         normalized = os.path.abspath(path)
         if not normalized.startswith("\\\\?\\"):
