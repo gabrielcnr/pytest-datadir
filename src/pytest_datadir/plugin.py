@@ -13,11 +13,11 @@ def _win32_longpath(path: str) -> str:
      won't fail while working with paths with 255+ chars.
     """
     if sys.platform == "win32":
-        # The use of os.path.normpath here is necessary since "the "\\?\" prefix
-        # to a path string tells the Windows APIs to disable all string parsing
-        # and to send the string that follows it straight to the file system".
+        # The path must be absolute and normalized before adding the "\\?\" prefix,
+        # because it disables all path parsing by the Windows APIs; abspath also
+        # normalizes the path.
         # (See https://docs.microsoft.com/pt-br/windows/desktop/FileIO/naming-a-file)
-        normalized = os.path.normpath(path)
+        normalized = os.path.abspath(path)
         if not normalized.startswith("\\\\?\\"):
             is_unc = normalized.startswith("\\\\")
             # see https://en.wikipedia.org/wiki/Path_(computing)#Universal_Naming_Convention # noqa: E501

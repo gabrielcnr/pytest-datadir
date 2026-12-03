@@ -1,25 +1,27 @@
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from pytest_datadir.plugin import _win32_longpath
 from pytest_datadir.plugin import LazyDataDir
 
 
 @pytest.fixture(autouse=True, scope="module")
-def create_long_file_path() -> None:
+def create_long_file_path() -> Iterator[None]:
     """
     Create a very long file name to ensure datadir can copy it correctly.
 
     We don't just create this file in the repository because this makes it
     problematic to clone on Windows without LongPaths enabled in the system.
     """
-    d = Path(__file__).with_suffix("")
-    old_cwd = os.getcwd()
+    filename = Path(__file__).with_suffix("") / ("a" * 250 + ".txt")
+    long_filename = Path(_win32_longpath(str(filename)))
+    long_filename.touch()
     try:
-        os.chdir(d)
-        Path("a" * 250 + ".txt").touch()
+        yield
     finally:
-        os.chdir(old_cwd)
+        long_filename.unlink(missing_ok=True)
 
 
 def test_read_hello(datadir: Path) -> None:
