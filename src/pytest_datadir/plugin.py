@@ -17,7 +17,7 @@ def _win32_longpath(path: str) -> str:
         # to a path string tells the Windows APIs to disable all string parsing
         # and to send the string that follows it straight to the file system".
         # (See https://docs.microsoft.com/pt-br/windows/desktop/FileIO/naming-a-file)
-        normalized = os.path.normpath(path)
+        normalized = os.path.normpath(os.path.abspath(path))
         if not normalized.startswith("\\\\?\\"):
             is_unc = normalized.startswith("\\\\")
             # see https://en.wikipedia.org/wiki/Path_(computing)#Universal_Naming_Convention # noqa: E501
