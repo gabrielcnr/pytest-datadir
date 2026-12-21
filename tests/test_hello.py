@@ -210,3 +210,48 @@ def test_shared_lazy_copy_sub_directory(
         "shared_directory",
     }
     assert fn.read_text() == "global contents"
+
+
+def test_lazy_datadir_rejects_parent_traversal(lazy_datadir: LazyDataDir) -> None:
+    with pytest.raises(ValueError, match="escapes the data directory"):
+        lazy_datadir / "../outside.txt"
+
+
+def test_lazy_datadir_rejects_absolute_path(
+    lazy_datadir: LazyDataDir, tmp_path: Path
+) -> None:
+    with pytest.raises(ValueError, match="must be relative"):
+        lazy_datadir / (tmp_path / "outside.txt")
+
+
+def test_lazy_shared_datadir_rejects_parent_traversal(
+    lazy_shared_datadir: LazyDataDir,
+) -> None:
+    with pytest.raises(ValueError, match="escapes the data directory"):
+        lazy_shared_datadir / "../outside.txt"
+
+
+def test_lazy_datadir_allows_normalized_relative_path(
+    lazy_datadir: LazyDataDir,
+) -> None:
+    fn = lazy_datadir / "local_directory/../hello.txt"
+    assert fn.read_text() == "Hello, world!\n"
+
+
+def test_lazy_datadir_rejects_escaping_symlink(tmp_path: Path) -> None:
+    original_dir = tmp_path / "original"
+    target_dir = tmp_path / "target"
+    original_dir.mkdir()
+    target_dir.mkdir()
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret")
+    link = original_dir / "escape.txt"
+    try:
+        link.symlink_to(outside)
+    except OSError:
+        pytest.skip("symlinks are not supported in this environment")
+
+    lazy = LazyDataDir(original_dir, target_dir)
+    with pytest.raises(ValueError, match="escapes the data directory"):
+        lazy / "escape.txt"
+    assert not (target_dir / "escape.txt").exists()

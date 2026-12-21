@@ -81,8 +81,17 @@ class LazyDataDir:
         Note that the file or directory is only copied once per test. Subsequent calls
         with the same argument within the same test will not trigger another copy.
         """
-        original = self.original_datadir / other
-        target = self.tmp_path / other
+        other_path = Path(other)
+        if other_path.is_absolute():
+            raise ValueError(f"Path must be relative to the data directory: {other}")
+
+        original = self.original_datadir / other_path
+        target = self.tmp_path / other_path
+        if not original.resolve().is_relative_to(
+            self.original_datadir.resolve()
+        ) or not target.resolve().is_relative_to(self.tmp_path.resolve()):
+            raise ValueError(f"Path escapes the data directory: {other}")
+
         if original.exists() and not target.exists():
             if original.is_file():
                 target.parent.mkdir(parents=True, exist_ok=True)
